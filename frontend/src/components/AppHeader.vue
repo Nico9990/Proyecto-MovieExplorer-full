@@ -7,10 +7,14 @@ defineProps({
   cantidadFavoritos: {
     type: Number,
     default: 0
+  },
+  usuario: {
+    type: Object,
+    default: null
   }
 })
 
-const emit = defineEmits(['cambiar-vista'])
+const emit = defineEmits(['cambiar-vista', 'cerrar-sesion'])
 </script>
 
 <template>
@@ -39,6 +43,37 @@ const emit = defineEmits(['cambiar-vista'])
             {{ cantidadFavoritos }}
           </span>
         </button>
+
+        <template v-if="usuario">
+          <span class="nombre-usuario">{{ usuario.nombre }}</span>
+          <button
+            type="button"
+            class="boton-nav boton-salir"
+            @click="emit('cerrar-sesion')"
+          >
+            Salir
+          </button>
+        </template>
+
+        <template v-else>
+          <button
+            type="button"
+            class="boton-nav"
+            :class="{ activo: vistaActual === 'login' }"
+            @click="emit('cambiar-vista', 'login')"
+          >
+            Entrar
+          </button>
+
+          <button
+            type="button"
+            class="boton-nav"
+            :class="{ activo: vistaActual === 'registro' }"
+            @click="emit('cambiar-vista', 'registro')"
+          >
+            Registrarse
+          </button>
+        </template>
       </nav>
     </div>
   </header>
@@ -57,6 +92,8 @@ const emit = defineEmits(['cambiar-vista'])
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
 }
 
 .titulo-sitio {
@@ -70,7 +107,16 @@ const emit = defineEmits(['cambiar-vista'])
 
 .navegacion {
   display: flex;
+  align-items: center;
   gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.nombre-usuario {
+  color: #FFFFFF;
+  font-size: 0.95rem;
+  font-weight: 600;
+  padding: 0 0.35rem;
 }
 
 .boton-nav {
@@ -97,6 +143,11 @@ const emit = defineEmits(['cambiar-vista'])
   color: #1A1B25;
   background-color: #38BDF8;
   border-color: #38BDF8;
+}
+
+.boton-salir:hover {
+  border-color: #EF4444;
+  color: #FCA5A5;
 }
 
 .contador-favoritos {

@@ -1,43 +1,179 @@
 <script setup>
 import { ref, computed } from 'vue'
-import { peliculas } from './data/peliculas.js'
 import AppHeader from './components/AppHeader.vue'
 import BarraBusqueda from './components/BarraBusqueda.vue'
 import FiltrosTipo from './components/FiltrosTipo.vue'
+import FiltroGenero from './components/FiltroGenero.vue'
 import ListaPeliculas from './components/ListaPeliculas.vue'
 import DetallePelicula from './components/DetallePelicula.vue'
+import FormLogin from './components/FormLogin.vue'
+import FormRegistro from './components/FormRegistro.vue'
 import AppFooter from './components/AppFooter.vue'
 
+const peliculas = ref([])
+const generos = ref([])
 const busqueda = ref('')
 const tipoFiltro = ref('Todas')
+const generoFiltro = ref('Todos')
 const vista = ref('catalogo')
 const seleccionada = ref(null)
+const favoritos = ref([])
+const usuario = ref(null)
 
-const favoritos = ref(JSON.parse(localStorage.getItem('favoritos')) || [])
+const errorAuth = ref('')
+const mensajeAuth = ref('')
+const cargandoAuth = ref(false)
+const errorCatalogo = ref('')
 
-function alternarFavorito(peliculaId) {
-  const indice = favoritos.value.indexOf(peliculaId)
-  if (indice === -1) {
-    favoritos.value.push(peliculaId)
-  } else {
-    favoritos.value.splice(indice, 1)
+async function cargarPeliculas() {
+  try {
+    errorCatalogo.value = ''
+    const params = new URLSearchParams()
+
+    if (busqueda.value.trim()) {
+      params.set('buscar', busqueda.value.trim())
+    }
+    if (tipoFiltro.value && tipoFiltro.value !== 'Todas') {
+      params.set('tipo', tipoFiltro.value)
+    }
+    if (generoFiltro.value && generoFiltro.value !== 'Todos') {
+      params.set('genero', generoFiltro.value)
+    }
+
+    const consulta = params.toString()
+    const url = consulta ? `/api/peliculas?${consulta}` : '/api/peliculas'
+    const respuesta = await fetch(url)
+
+    if (!respuesta.ok) {
+      throw new Error('No se pudieron cargar las películas.')
+    }
+
+    peliculas.value = await respuesta.json()
+  } catch (error) {
+    errorCatalogo.value = 'No se pudo conectar con el servidor para cargar el catálogo.'
+    peliculas.value = []
   }
-  localStorage.setItem('favoritos', JSON.stringify(favoritos.value))
+}
+
+async function cargarGeneros() {
+  try {
+    const respuesta = await fetch('/api/generos')
+    if (respuesta.ok) {
+      generos.value = await respuesta.json()
+    }
+  } catch (error) {
+    generos.value = []
+  }
+}
+
+async function cargarFavoritos() {
+  try {
+    const respuesta = await fetch('/api/favoritos')
+    if (respuesta.ok) {
+      const datos = await respuesta.json()
+      favoritos.value = datos.map((pelicula) => pelicula.id)
+    } else if (respuesta.status === 401) {
+      favoritos.value = []
+    }
+  } catch (error) {
+    favoritos.value = []
+  }
+}
+
+async function verificarSesion() {
+  try {
+    const respuesta = await fetch('/api/auth/me')
+    if (respuesta.ok) {
+      const datos = await respuesta.json()
+      usuario.value = datos.usuario
+      await cargarFavoritos()
+    } else {
+      usuario.value = null
+      favoritos.value = []
+    }
+  } catch (error) {
+    usuario.value = null
+    favoritos.value = []
+  }
+}
+
+async function alternarFavorito(peliculaId) {
+  if (!usuario.value) {
+    seleccionada.value = null
+    errorAuth.value = ''
+    mensajeAuth.value = 'Inicia sesión para agregar o quitar títulos de tus favoritos.'
+    vista.value = 'login'
+    return
+  }
+
+  const yaEsFavorito = favoritos.value.includes(peliculaId)
+  const metodo = yaEsFavorito ? 'DELETE' : 'POST'
+
+  try {
+    const respuesta = await fetch(`/api/favoritos/${peliculaId}`, {
+      method: metodo
+    })
+
+    if (respuesta.status === 401) {
+      usuario.value = null
+      favoritos.value = []
+      seleccionada.value = null
+      errorAuth.value = ''
+      mensajeAuth.value = 'Tu sesión expiró. Inicia sesión nuevamente.'
+      vista.value = 'login'
+      return
+    }
+
+    if (respuesta.ok) {
+      if (yaEsFavorito) {
+        favoritos.value = favoritos.value.filter((id) => id !== peliculaId)
+      } else {
+        favoritos.value.push(peliculaId)
+      }
+    }
+  } catch (error) {
+    errorCatalogo.value = 'No se pudo actualizar favoritos en este momento.'
+  }
 }
 
 function actualizarBusqueda(nuevoTexto) {
   busqueda.value = nuevoTexto
+  cargarPeliculas()
 }
 
 function actualizarTipo(nuevoTipo) {
   tipoFiltro.value = nuevoTipo
+  cargarPeliculas()
+}
+
+function actualizarGenero(nuevoGenero) {
+  generoFiltro.value = nuevoGenero
+  cargarPeliculas()
 }
 
 function cambiarVista(nuevaVista) {
+  errorAuth.value = ''
+  mensajeAuth.value = ''
+
+  if (nuevaVista === 'favoritos' && !usuario.value) {
+    mensajeAuth.value = 'Inicia sesión para consultar tus películas y series favoritas.'
+    vista.value = 'login'
+    return
+  }
+
   vista.value = nuevaVista
 }
 
-function seleccionarPelicula(pelicula) {
+async function seleccionarPelicula(pelicula) {
+  try {
+    const respuesta = await fetch(`/api/peliculas/${pelicula.id}`)
+    if (respuesta.ok) {
+      seleccionada.value = await respuesta.json()
+      return
+    }
+  } catch (error) {
+    // Si falla la petición de detalle, muestra los datos ya cargados de la tarjeta
+  }
   seleccionada.value = pelicula
 }
 
@@ -45,22 +181,88 @@ function cerrarDetalle() {
   seleccionada.value = null
 }
 
-const peliculasFiltradas = computed(() => {
-  const texto = busqueda.value.trim().toLowerCase()
+async function registrarUsuario(datos) {
+  errorAuth.value = ''
+  mensajeAuth.value = ''
+  cargandoAuth.value = true
 
-  const base =
-    vista.value === 'favoritos'
-      ? peliculas.filter((pelicula) => favoritos.value.includes(pelicula.id))
-      : peliculas
+  try {
+    const respuesta = await fetch('/api/auth/registro', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos)
+    })
 
-  return base.filter((pelicula) => {
-    const coincideTitulo = pelicula.titulo.toLowerCase().includes(texto)
-    const coincideTipo =
-      tipoFiltro.value === 'Todas' || pelicula.tipo === tipoFiltro.value
+    const resultado = await respuesta.json()
 
-    return coincideTitulo && coincideTipo
-  })
+    if (!respuesta.ok) {
+      errorAuth.value = resultado.mensaje || 'No se pudo completar el registro.'
+      return
+    }
+
+    usuario.value = resultado.usuario
+    favoritos.value = []
+    vista.value = 'catalogo'
+  } catch (error) {
+    errorAuth.value = 'No se pudo conectar con el servidor.'
+  } finally {
+    cargandoAuth.value = false
+  }
+}
+
+async function iniciarSesion(datos) {
+  errorAuth.value = ''
+  mensajeAuth.value = ''
+  cargandoAuth.value = true
+
+  try {
+    const respuesta = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos)
+    })
+
+    const resultado = await respuesta.json()
+
+    if (!respuesta.ok) {
+      errorAuth.value = resultado.mensaje || 'Credenciales incorrectas.'
+      return
+    }
+
+    usuario.value = resultado.usuario
+    await cargarFavoritos()
+    vista.value = 'catalogo'
+  } catch (error) {
+    errorAuth.value = 'No se pudo conectar con el servidor.'
+  } finally {
+    cargandoAuth.value = false
+  }
+}
+
+async function cerrarSesion() {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST' })
+  } catch (error) {
+    // Continúa limpiando el estado local aunque haya un error de red
+  }
+
+  usuario.value = null
+  favoritos.value = []
+  if (vista.value === 'favoritos') {
+    vista.value = 'catalogo'
+  }
+}
+
+const peliculasMostradas = computed(() => {
+  if (vista.value === 'favoritos') {
+    return peliculas.value.filter((pelicula) => favoritos.value.includes(pelicula.id))
+  }
+  return peliculas.value
 })
+
+cargarPeliculas()
+cargarGeneros()
+verificarSesion()
 </script>
 
 <template>
@@ -68,35 +270,68 @@ const peliculasFiltradas = computed(() => {
     <AppHeader
       :vista-actual="vista"
       :cantidad-favoritos="favoritos.length"
+      :usuario="usuario"
       @cambiar-vista="cambiarVista"
+      @cerrar-sesion="cerrarSesion"
     />
 
     <main class="contenido-principal">
-      <BarraBusqueda
-        :busqueda="busqueda"
-        @cambiar-busqueda="actualizarBusqueda"
+      <FormLogin
+        v-if="vista === 'login'"
+        :error="errorAuth"
+        :mensaje="mensajeAuth"
+        :cargando="cargandoAuth"
+        @iniciar-sesion="iniciarSesion"
+        @cambiar-vista="cambiarVista"
       />
 
-      <FiltrosTipo
-        :tipo-actual="tipoFiltro"
-        @cambiar-tipo="actualizarTipo"
+      <FormRegistro
+        v-else-if="vista === 'registro'"
+        :error="errorAuth"
+        :cargando="cargandoAuth"
+        @registrar="registrarUsuario"
+        @cambiar-vista="cambiarVista"
       />
 
-      <ListaPeliculas
-        :peliculas="peliculasFiltradas"
-        :favoritos="favoritos"
-        :vista="vista"
-        @seleccionar-pelicula="seleccionarPelicula"
-        @alternar-favorito="alternarFavorito"
-      />
+      <template v-else>
+        <BarraBusqueda
+          :busqueda="busqueda"
+          @cambiar-busqueda="actualizarBusqueda"
+        />
 
-      <DetallePelicula
-        v-if="seleccionada"
-        :pelicula="seleccionada"
-        :es-favorito="favoritos.includes(seleccionada.id)"
-        @cerrar="cerrarDetalle"
-        @alternar-favorito="alternarFavorito"
-      />
+        <div class="barra-filtros">
+          <FiltrosTipo
+            :tipo-actual="tipoFiltro"
+            @cambiar-tipo="actualizarTipo"
+          />
+
+          <FiltroGenero
+            :generos="generos"
+            :genero-actual="generoFiltro"
+            @cambiar-genero="actualizarGenero"
+          />
+        </div>
+
+        <p v-if="errorCatalogo" class="mensaje-error-catalogo">
+          {{ errorCatalogo }}
+        </p>
+
+        <ListaPeliculas
+          :peliculas="peliculasMostradas"
+          :favoritos="favoritos"
+          :vista="vista"
+          @seleccionar-pelicula="seleccionarPelicula"
+          @alternar-favorito="alternarFavorito"
+        />
+
+        <DetallePelicula
+          v-if="seleccionada"
+          :pelicula="seleccionada"
+          :es-favorito="favoritos.includes(seleccionada.id)"
+          @cerrar="cerrarDetalle"
+          @alternar-favorito="alternarFavorito"
+        />
+      </template>
     </main>
 
     <AppFooter />
@@ -117,5 +352,23 @@ const peliculasFiltradas = computed(() => {
   width: 100%;
   margin: 0 auto;
   padding: 2rem;
+}
+
+.barra-filtros {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.mensaje-error-catalogo {
+  background-color: rgba(239, 68, 68, 0.15);
+  border: 1px solid #EF4444;
+  color: #FCA5A5;
+  padding: 0.85rem 1.1rem;
+  border-radius: 8px;
+  margin-bottom: 1.5rem;
+  font-size: 0.95rem;
 }
 </style>
