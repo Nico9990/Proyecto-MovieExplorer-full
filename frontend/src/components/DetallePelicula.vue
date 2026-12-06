@@ -124,7 +124,7 @@ function confirmarCompra() {
             v-if="mostrarOpcionesCompra && !estaComprada && !membresiaActiva"
             class="panel-compra"
           >
-            <h4 class="panel-compra-titulo">Compra simulada</h4>
+            <h4 class="panel-compra-titulo">Adquirir contenido</h4>
             <p class="panel-compra-subtitulo">
               Selecciona cómo deseas adquirir acceso:
             </p>
@@ -165,7 +165,7 @@ function confirmarCompra() {
                 :disabled="cargandoCompra"
                 @click="confirmarCompra"
               >
-                {{ cargandoCompra ? 'Procesando...' : 'Confirmar compra simulada' }}
+                {{ cargandoCompra ? 'Procesando...' : 'Confirmar compra' }}
               </button>
 
               <button

@@ -6,15 +6,17 @@ Aplicación web full stack para explorar un catálogo de películas y series, bu
 
 ## 1. Requisitos previos
 
-- **Node.js** (v22.18+ o v24+)
-- **PostgreSQL** (v15 o superior)
+- **Node.js** (`v22.18+` o `v24.12+`, con soporte nativo para `--env-file` y `--watch`)
+- **PostgreSQL** (`v15` o superior)
 - **npm** (incluido con Node.js)
+
+> Para una guía detallada paso a paso (incluyendo pasos para `psql`, pgAdmin y verificación de tablas), consulta [`docs/instalacion-y-ejecucion.md`](./docs/instalacion-y-ejecucion.md).
 
 ---
 
 ## 2. Configuración de la base de datos (PostgreSQL)
 
-1. Inicia tu servidor PostgreSQL y crea la base de datos (por ejemplo `movie`):
+1. Inicia tu servidor PostgreSQL y crea la base de datos `movie`:
 
 ```sql
 CREATE DATABASE movie;
@@ -27,6 +29,7 @@ psql -U postgres -d movie -f database.sql
 ```
 
 ### Tablas creadas
+
 - `usuarios`: cuentas registradas (con contraseña hasheada con SHA-256).
 - `generos`: catálogo de géneros.
 - `peliculas`: catálogo de películas y series (`genero_id` → `generos.id`).
@@ -37,7 +40,7 @@ El diagrama Entidad-Relación se encuentra en [`docs/diagrama-bd.png`](./docs/di
 
 ---
 
-## 3. Instalación y ejecución
+## 3. Instalación de dependencias, archivo `.env` y ejecución
 
 ### 3.1. Backend (`backend/`)
 
@@ -48,7 +51,7 @@ cd backend
 npm install
 ```
 
-2. Crea el archivo `backend/.env` con tus credenciales de PostgreSQL:
+2. Crea el archivo `backend/.env` con tus credenciales de PostgreSQL y el secreto de sesión:
 
 ```env
 PORT=3000
@@ -78,7 +81,7 @@ npm install
 npm run dev
 ```
 
-Vite incluye un proxy (`/api` → `http://localhost:3000`) configurado en `frontend/vite.config.js`. Abre la URL mostrada por Vite en el navegador (por defecto `http://localhost:5173`).
+Vite incluye un proxy (`/api` → `http://localhost:3000`) configurado en [`frontend/vite.config.js`](./frontend/vite.config.js). Abre la URL mostrada por Vite en el navegador (por defecto `http://localhost:5173`).
 
 ---
 
@@ -97,6 +100,7 @@ Vite incluye un proxy (`/api` → `http://localhost:3000`) configurado en `front
 | `POST` | `/api/favoritos/:peliculaId` | Protegida (`401`) | Agrega un título a los favoritos del usuario autenticado. |
 | `DELETE` | `/api/favoritos/:peliculaId` | Protegida (`401`) | Elimina un título de los favoritos del usuario autenticado. |
 | `GET` | `/api/compras` | Protegida (`401`) | Devuelve el historial de compras simuladas y membresías del usuario autenticado. |
+| `GET` | `/api/compras/historial` | Protegida (`401`) | Alias del historial de compras con detalle de títulos (`LEFT JOIN`) y estado de suscripción activa. |
 | `POST` | `/api/compras` | Protegida (`401`) | Registra una compra simulada (`tipoCompra`: `'individual'`, `'mensual'` o `'anual'`; y `peliculaId` para compras individuales). |
 
 ---
@@ -105,5 +109,5 @@ Vite incluye un proxy (`/api` → `http://localhost:3000`) configurado en `front
 
 - **Consultas SQL parametrizadas:** todas las consultas a PostgreSQL utilizan marcadores (`$1`, `$2`, ...) mediante `pg` para evitar inyección SQL.
 - **Protección de contraseñas:** las contraseñas se almacenan como hash SHA-256 (`node:crypto`) y nunca se devuelven en las respuestas HTTP.
-- **Aislamiento por sesión:** las rutas privadas (`/api/favoritos`, `/api/compras`) pasan por el middleware `verificarSesion`, tomando siempre el usuario desde `req.session.usuarioId` en lugar de confiar en datos enviados por el cliente.
+- **Aislamiento por sesión:** las rutas privadas (`/api/favoritos`, `/api/compras`, `/api/compras/historial`) pasan por el middleware `verificarSesion`, tomando siempre el usuario desde `req.session.usuarioId` en lugar de confiar en datos enviados por el cliente.
 - **Precios calculados en el servidor:** en `POST /api/compras`, los montos (`Película: $49`, `Serie: $79`, `Mensual: $99`, `Anual: $999`) y las fechas de expiración (`+1 month` / `+1 year`) se calculan exclusivamente en el backend.

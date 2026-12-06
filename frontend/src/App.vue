@@ -353,8 +353,9 @@ const membresiaActiva = computed(() => {
     compras.value.find(
       (compra) =>
         (compra.tipo_compra === 'mensual' || compra.tipo_compra === 'anual') &&
-        compra.fecha_expiracion &&
-        new Date(compra.fecha_expiracion) > ahora
+        (typeof compra.suscripcion_activa === 'boolean'
+          ? compra.suscripcion_activa
+          : Boolean(compra.fecha_expiracion && new Date(compra.fecha_expiracion) > ahora))
     ) || null
   )
 })

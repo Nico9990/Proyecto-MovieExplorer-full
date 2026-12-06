@@ -7,6 +7,7 @@ const router = Router()
 router.use(verificarSesion)
 
 router.get('/', listarCompras)
+router.get('/historial', listarCompras)
 router.post('/', crearCompra)
 
 export default router

@@ -40,9 +40,15 @@ function etiquetaTipo(tipo) {
   return tipo
 }
 
-function estaExpirada(fechaExpiracion) {
-  if (!fechaExpiracion) return false
-  return new Date(fechaExpiracion) <= new Date()
+function esSuscripcionActiva(compra) {
+  if (compra.tipo_compra !== 'mensual' && compra.tipo_compra !== 'anual') {
+    return false
+  }
+  if (typeof compra.suscripcion_activa === 'boolean') {
+    return compra.suscripcion_activa
+  }
+  if (!compra.fecha_expiracion) return false
+  return new Date(compra.fecha_expiracion) > new Date()
 }
 </script>
 
@@ -50,7 +56,7 @@ function estaExpirada(fechaExpiracion) {
   <section class="historial-compras">
     <div class="encabezado-seccion">
       <div>
-        <h2 class="titulo-seccion">Mis compras y membresía</h2>
+        <h2 class="titulo-seccion">Mis Compras / Historial</h2>
         <p class="subtitulo-seccion">
           Consulta tus títulos adquiridos, contrata una membresía simulada y revisa tu historial.
         </p>
@@ -70,11 +76,12 @@ function estaExpirada(fechaExpiracion) {
 
     <div v-if="membresiaActiva" class="tarjeta-membresia-activa">
       <div>
-        <span class="etiqueta-activa">Membresía activa</span>
+        <span class="etiqueta-activa">Suscripción activa</span>
         <h3 class="titulo-membresia">
           {{ membresiaActiva.tipo_compra === 'anual' ? 'Plan Anual' : 'Plan Mensual' }}
         </h3>
         <p class="detalle-membresia">
+          Adquirida el <strong>{{ formatearFecha(membresiaActiva.fecha_compra) }}</strong> ·
           Acceso ilimitado a todo el catálogo de películas y series hasta el
           <strong>{{ formatearFecha(membresiaActiva.fecha_expiracion) }}</strong>.
         </p>
@@ -149,9 +156,9 @@ function estaExpirada(fechaExpiracion) {
           class="item-compra"
         >
           <img
-            v-if="compra.pelicula_imagen"
-            :src="compra.pelicula_imagen"
-            :alt="compra.pelicula_titulo"
+            v-if="compra.tipo_compra === 'individual' && (compra.pelicula_imagen || compra.imagen)"
+            :src="compra.pelicula_imagen || compra.imagen"
+            :alt="compra.pelicula_titulo || compra.titulo || 'Título adquirido'"
             class="compra-imagen"
           />
           <div v-else class="compra-icono-membresia">★</div>
@@ -159,32 +166,53 @@ function estaExpirada(fechaExpiracion) {
           <div class="compra-detalles">
             <div class="compra-cabecera">
               <span class="compra-tipo">{{ etiquetaTipo(compra.tipo_compra) }}</span>
+              <span v-if="compra.pelicula_tipo" class="compra-subtipo">
+                {{ compra.pelicula_tipo }}
+              </span>
               <span class="compra-folio">Folio #{{ compra.id }}</span>
             </div>
 
             <h4 class="compra-titulo">
               {{
                 compra.tipo_compra === 'individual'
-                  ? compra.pelicula_titulo
+                  ? (compra.pelicula_titulo || compra.titulo)
                   : etiquetaTipo(compra.tipo_compra)
               }}
             </h4>
 
             <p class="compra-fechas">
-              Comprado el {{ formatearFecha(compra.fecha_compra) }}
+              <span>Fecha de compra: <strong>{{ formatearFecha(compra.fecha_compra) }}</strong></span>
               <template v-if="compra.tipo_compra === 'individual'">
-                · Acceso permanente
+                · <span>Expiración: Sin expiración (acceso permanente)</span>
               </template>
               <template v-else>
-                · {{ estaExpirada(compra.fecha_expiracion) ? 'Expiró el' : 'Vigente hasta el' }}
-                {{ formatearFecha(compra.fecha_expiracion) }}
+                ·
+                <span>
+                  {{ esSuscripcionActiva(compra) ? 'Fecha de expiración:' : 'Expiró el:' }}
+                  <strong>{{ formatearFecha(compra.fecha_expiracion) }}</strong>
+                </span>
               </template>
             </p>
           </div>
 
           <div class="compra-monto-bloque">
             <span class="compra-monto">${{ Number(compra.monto).toFixed(2) }} MXN</span>
-            <span class="compra-estado">Simulada</span>
+            <span
+              v-if="compra.tipo_compra === 'individual'"
+              class="compra-estado estado-permanente"
+            >
+              Acceso permanente
+            </span>
+            <span
+              v-else-if="esSuscripcionActiva(compra)"
+              class="compra-estado estado-activa"
+            >
+              Suscripción activa
+            </span>
+            <span v-else class="compra-estado estado-expirada">
+              Suscripción expirada
+            </span>
+            <span class="compra-simulada">Compra simulada</span>
           </div>
         </article>
       </div>
@@ -469,6 +497,7 @@ function estaExpirada(fechaExpiracion) {
   display: flex;
   align-items: center;
   gap: 0.65rem;
+  flex-wrap: wrap;
   margin-bottom: 0.25rem;
 }
 
@@ -476,6 +505,16 @@ function estaExpirada(fechaExpiracion) {
   font-size: 0.78rem;
   font-weight: 700;
   color: #38BDF8;
+}
+
+.compra-subtipo {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #94A3B8;
+  background-color: #1A1B25;
+  border: 1px solid #33364A;
+  padding: 0.1rem 0.45rem;
+  border-radius: 6px;
 }
 
 .compra-folio {
@@ -494,6 +533,11 @@ function estaExpirada(fechaExpiracion) {
   color: #94A3B8;
 }
 
+.compra-fechas strong {
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
 .compra-monto-bloque {
   display: flex;
   flex-direction: column;
@@ -510,10 +554,30 @@ function estaExpirada(fechaExpiracion) {
 .compra-estado {
   font-size: 0.75rem;
   font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 9999px;
+}
+
+.estado-activa {
   color: #6EE7B7;
   background-color: rgba(16, 185, 129, 0.15);
   border: 1px solid #10B981;
-  padding: 0.15rem 0.55rem;
-  border-radius: 9999px;
+}
+
+.estado-expirada {
+  color: #FCA5A5;
+  background-color: rgba(239, 68, 68, 0.15);
+  border: 1px solid #EF4444;
+}
+
+.estado-permanente {
+  color: #38BDF8;
+  background-color: rgba(56, 189, 248, 0.15);
+  border: 1px solid #38BDF8;
+}
+
+.compra-simulada {
+  font-size: 0.72rem;
+  color: #64748B;
 }
 </style>

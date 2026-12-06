@@ -21,11 +21,25 @@ export async function listarCompras(req, res, next) {
         c.fecha_compra,
         c.fecha_expiracion,
         c.pelicula_id,
+        p.titulo AS titulo,
         p.titulo AS pelicula_titulo,
         p.tipo AS pelicula_tipo,
-        p.imagen AS pelicula_imagen
+        p.imagen AS imagen,
+        p.imagen AS pelicula_imagen,
+        CASE
+          WHEN c.tipo_compra IN ('mensual', 'anual') THEN
+            (c.fecha_expiracion IS NOT NULL AND c.fecha_expiracion > CURRENT_TIMESTAMP)
+          ELSE false
+        END AS suscripcion_activa,
+        CASE
+          WHEN c.tipo_compra IN ('mensual', 'anual') THEN
+            (c.fecha_expiracion IS NOT NULL AND c.fecha_expiracion > CURRENT_TIMESTAMP)
+          ELSE true
+        END AS activa
       FROM compras c
-      LEFT JOIN peliculas p ON c.pelicula_id = p.id
+      LEFT JOIN peliculas p
+        ON c.pelicula_id = p.id
+        AND c.tipo_compra = 'individual'
       WHERE c.usuario_id = $1
       ORDER BY c.fecha_compra DESC, c.id DESC`,
       [usuarioId]
@@ -92,9 +106,13 @@ export async function crearCompra(req, res, next) {
 
       const compra = {
         ...resultado.rows[0],
+        titulo: pelicula.titulo,
         pelicula_titulo: pelicula.titulo,
         pelicula_tipo: pelicula.tipo,
-        pelicula_imagen: pelicula.imagen
+        imagen: pelicula.imagen,
+        pelicula_imagen: pelicula.imagen,
+        suscripcion_activa: false,
+        activa: true
       }
 
       return res.status(201).json({
@@ -131,9 +149,13 @@ export async function crearCompra(req, res, next) {
 
     const compra = {
       ...resultado.rows[0],
+      titulo: null,
       pelicula_titulo: null,
       pelicula_tipo: null,
-      pelicula_imagen: null
+      imagen: null,
+      pelicula_imagen: null,
+      suscripcion_activa: true,
+      activa: true
     }
 
     return res.status(201).json({
