@@ -8,6 +8,7 @@ import ListaPeliculas from './components/ListaPeliculas.vue'
 import DetallePelicula from './components/DetallePelicula.vue'
 import FormLogin from './components/FormLogin.vue'
 import FormRegistro from './components/FormRegistro.vue'
+import HistorialCompras from './components/HistorialCompras.vue'
 import AppFooter from './components/AppFooter.vue'
 
 const peliculas = ref([])
@@ -18,12 +19,16 @@ const generoFiltro = ref('Todos')
 const vista = ref('catalogo')
 const seleccionada = ref(null)
 const favoritos = ref([])
+const compras = ref([])
 const usuario = ref(null)
 
 const errorAuth = ref('')
 const mensajeAuth = ref('')
 const cargandoAuth = ref(false)
 const errorCatalogo = ref('')
+const cargandoCompra = ref(false)
+const errorCompra = ref('')
+const mensajeCompra = ref('')
 
 async function cargarPeliculas() {
   try {
@@ -80,6 +85,19 @@ async function cargarFavoritos() {
   }
 }
 
+async function cargarCompras() {
+  try {
+    const respuesta = await fetch('/api/compras')
+    if (respuesta.ok) {
+      compras.value = await respuesta.json()
+    } else if (respuesta.status === 401) {
+      compras.value = []
+    }
+  } catch (error) {
+    compras.value = []
+  }
+}
+
 async function verificarSesion() {
   try {
     const respuesta = await fetch('/api/auth/me')
@@ -87,13 +105,16 @@ async function verificarSesion() {
       const datos = await respuesta.json()
       usuario.value = datos.usuario
       await cargarFavoritos()
+      await cargarCompras()
     } else {
       usuario.value = null
       favoritos.value = []
+      compras.value = []
     }
   } catch (error) {
     usuario.value = null
     favoritos.value = []
+    compras.value = []
   }
 }
 
@@ -154,6 +175,8 @@ function actualizarGenero(nuevoGenero) {
 function cambiarVista(nuevaVista) {
   errorAuth.value = ''
   mensajeAuth.value = ''
+  errorCompra.value = ''
+  mensajeCompra.value = ''
 
   if (nuevaVista === 'favoritos' && !usuario.value) {
     mensajeAuth.value = 'Inicia sesión para consultar tus películas y series favoritas.'
@@ -161,10 +184,22 @@ function cambiarVista(nuevaVista) {
     return
   }
 
+  if (nuevaVista === 'compras' && !usuario.value) {
+    mensajeAuth.value = 'Inicia sesión para consultar tu historial de compras y membresías.'
+    vista.value = 'login'
+    return
+  }
+
+  if (nuevaVista === 'compras') {
+    cargarCompras()
+  }
+
   vista.value = nuevaVista
 }
 
 async function seleccionarPelicula(pelicula) {
+  errorCompra.value = ''
+  mensajeCompra.value = ''
   try {
     const respuesta = await fetch(`/api/peliculas/${pelicula.id}`)
     if (respuesta.ok) {
@@ -178,7 +213,56 @@ async function seleccionarPelicula(pelicula) {
 }
 
 function cerrarDetalle() {
+  errorCompra.value = ''
+  mensajeCompra.value = ''
   seleccionada.value = null
+}
+
+async function realizarCompra(datos) {
+  if (!usuario.value) {
+    seleccionada.value = null
+    errorAuth.value = ''
+    mensajeAuth.value = 'Inicia sesión para realizar una compra.'
+    vista.value = 'login'
+    return
+  }
+
+  errorCompra.value = ''
+  mensajeCompra.value = ''
+  cargandoCompra.value = true
+
+  try {
+    const respuesta = await fetch('/api/compras', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(datos)
+    })
+
+    if (respuesta.status === 401) {
+      usuario.value = null
+      favoritos.value = []
+      compras.value = []
+      seleccionada.value = null
+      errorAuth.value = ''
+      mensajeAuth.value = 'Tu sesión expiró. Inicia sesión nuevamente.'
+      vista.value = 'login'
+      return
+    }
+
+    const resultado = await respuesta.json()
+
+    if (!respuesta.ok) {
+      errorCompra.value = resultado.mensaje || 'No se pudo completar la compra.'
+      return
+    }
+
+    mensajeCompra.value = resultado.mensaje || 'Compra simulada realizada con éxito.'
+    await cargarCompras()
+  } catch (error) {
+    errorCompra.value = 'No se pudo conectar con el servidor para procesar la compra.'
+  } finally {
+    cargandoCompra.value = false
+  }
 }
 
 async function registrarUsuario(datos) {
@@ -202,6 +286,7 @@ async function registrarUsuario(datos) {
 
     usuario.value = resultado.usuario
     favoritos.value = []
+    compras.value = []
     vista.value = 'catalogo'
   } catch (error) {
     errorAuth.value = 'No se pudo conectar con el servidor.'
@@ -231,6 +316,7 @@ async function iniciarSesion(datos) {
 
     usuario.value = resultado.usuario
     await cargarFavoritos()
+    await cargarCompras()
     vista.value = 'catalogo'
   } catch (error) {
     errorAuth.value = 'No se pudo conectar con el servidor.'
@@ -248,7 +334,8 @@ async function cerrarSesion() {
 
   usuario.value = null
   favoritos.value = []
-  if (vista.value === 'favoritos') {
+  compras.value = []
+  if (vista.value === 'favoritos' || vista.value === 'compras') {
     vista.value = 'catalogo'
   }
 }
@@ -260,6 +347,24 @@ const peliculasMostradas = computed(() => {
   return peliculas.value
 })
 
+const membresiaActiva = computed(() => {
+  const ahora = new Date()
+  return (
+    compras.value.find(
+      (compra) =>
+        (compra.tipo_compra === 'mensual' || compra.tipo_compra === 'anual') &&
+        compra.fecha_expiracion &&
+        new Date(compra.fecha_expiracion) > ahora
+    ) || null
+  )
+})
+
+function estaComprada(peliculaId) {
+  return compras.value.some(
+    (compra) => compra.tipo_compra === 'individual' && compra.pelicula_id === peliculaId
+  )
+}
+
 cargarPeliculas()
 cargarGeneros()
 verificarSesion()
@@ -270,6 +375,7 @@ verificarSesion()
     <AppHeader
       :vista-actual="vista"
       :cantidad-favoritos="favoritos.length"
+      :cantidad-compras="compras.length"
       :usuario="usuario"
       @cambiar-vista="cambiarVista"
       @cerrar-sesion="cerrarSesion"
@@ -290,6 +396,17 @@ verificarSesion()
         :error="errorAuth"
         :cargando="cargandoAuth"
         @registrar="registrarUsuario"
+        @cambiar-vista="cambiarVista"
+      />
+
+      <HistorialCompras
+        v-else-if="vista === 'compras'"
+        :compras="compras"
+        :membresia-activa="membresiaActiva"
+        :cargando-compra="cargandoCompra"
+        :error-compra="errorCompra"
+        :mensaje-compra="mensajeCompra"
+        @realizar-compra="realizarCompra"
         @cambiar-vista="cambiarVista"
       />
 
@@ -328,8 +445,15 @@ verificarSesion()
           v-if="seleccionada"
           :pelicula="seleccionada"
           :es-favorito="favoritos.includes(seleccionada.id)"
+          :esta-comprada="estaComprada(seleccionada.id)"
+          :membresia-activa="membresiaActiva"
+          :usuario="usuario"
+          :cargando-compra="cargandoCompra"
+          :error-compra="errorCompra"
+          :mensaje-compra="mensajeCompra"
           @cerrar="cerrarDetalle"
           @alternar-favorito="alternarFavorito"
+          @realizar-compra="realizarCompra"
         />
       </template>
     </main>

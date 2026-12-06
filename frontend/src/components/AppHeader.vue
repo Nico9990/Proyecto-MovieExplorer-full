@@ -8,6 +8,10 @@ defineProps({
     type: Number,
     default: 0
   },
+  cantidadCompras: {
+    type: Number,
+    default: 0
+  },
   usuario: {
     type: Object,
     default: null
@@ -41,6 +45,18 @@ const emit = defineEmits(['cambiar-vista', 'cerrar-sesion'])
           Favoritos
           <span v-if="cantidadFavoritos > 0" class="contador-favoritos">
             {{ cantidadFavoritos }}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          class="boton-nav"
+          :class="{ activo: vistaActual === 'compras' }"
+          @click="emit('cambiar-vista', 'compras')"
+        >
+          Compras
+          <span v-if="cantidadCompras > 0" class="contador-compras">
+            {{ cantidadCompras }}
           </span>
         </button>
 
@@ -161,6 +177,21 @@ const emit = defineEmits(['cambiar-vista', 'cerrar-sesion'])
 }
 
 .boton-nav.activo .contador-favoritos {
+  background-color: #1A1B25;
+  color: #38BDF8;
+}
+
+.contador-compras {
+  background-color: #10B981;
+  color: #1A1B25;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.1rem 0.45rem;
+  border-radius: 9999px;
+  line-height: 1.2;
+}
+
+.boton-nav.activo .contador-compras {
   background-color: #1A1B25;
   color: #38BDF8;
 }

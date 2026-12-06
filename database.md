@@ -36,10 +36,26 @@ CREATE TABLE IF NOT EXISTS favoritos (
   PRIMARY KEY (usuario_id, pelicula_id)
 );
 
+CREATE TABLE IF NOT EXISTS compras (
+  id SERIAL PRIMARY KEY,
+  usuario_id INTEGER NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
+  pelicula_id INTEGER REFERENCES peliculas(id),
+  tipo_compra VARCHAR(20) NOT NULL CHECK (tipo_compra IN ('individual', 'mensual', 'anual')),
+  monto NUMERIC(10, 2) NOT NULL CHECK (monto > 0),
+  fecha_compra TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  fecha_expiracion TIMESTAMP,
+  CHECK (
+    (tipo_compra = 'individual' AND pelicula_id IS NOT NULL AND fecha_expiracion IS NULL)
+    OR
+    (tipo_compra IN ('mensual', 'anual') AND pelicula_id IS NULL AND fecha_expiracion IS NOT NULL)
+  )
+);
+
 SELECT * FROM usuarios;
 SELECT * FROM generos;
 SELECT * FROM peliculas;
 SELECT * FROM favoritos;
+SELECT * FROM compras;
 ```
 
 ## 2. Inserción de géneros

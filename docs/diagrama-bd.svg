@@ -1,0 +1,213 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 780" width="1320" height="780" font-family="Segoe UI, system-ui, -apple-system, sans-serif">
+  <defs>
+    <style>
+      .bg { fill: #0F172A; }
+      .title { fill: #F8FAFC; font-size: 24px; font-weight: 700; }
+      .subtitle { fill: #94A3B8; font-size: 14px; }
+      .card { fill: #1E293B; stroke: #334155; stroke-width: 1.8; rx: 10; }
+      .card-header { fill: #0284C7; }
+      .card-header-pk { fill: #0F766E; }
+      .table-name { fill: #FFFFFF; font-size: 16px; font-weight: 700; }
+      .col-text { fill: #E2E8F0; font-size: 13px; }
+      .col-type { fill: #94A3B8; font-size: 12px; }
+      .badge-pk { fill: #F59E0B; font-size: 11px; font-weight: 700; }
+      .badge-fk { fill: #38BDF8; font-size: 11px; font-weight: 700; }
+      .divider { stroke: #334155; stroke-width: 1; }
+      .rel-line { fill: none; stroke: #38BDF8; stroke-width: 2.2; }
+      .rel-line-dashed { fill: none; stroke: #10B981; stroke-width: 2.2; stroke-dasharray: 6,4; }
+      .rel-label-bg { fill: #0F172A; stroke: #334155; stroke-width: 1; }
+      .rel-label { fill: #CBD5E1; font-size: 12px; font-weight: 600; }
+      .cardinal { fill: #38BDF8; font-size: 13px; font-weight: 700; }
+      .cardinal-green { fill: #10B981; font-size: 13px; font-weight: 700; }
+      .legend-box { fill: #1E293B; stroke: #334155; stroke-width: 1.5; }
+    </style>
+  </defs>
+
+  <rect class="bg" width="1320" height="780" />
+
+  <!-- Title -->
+  <text x="48" y="46" class="title">Diagrama Entidad-Relación — Cinéverso (PostgreSQL)</text>
+  <text x="48" y="70" class="subtitle">Base de datos: movie | Tablas: usuarios, generos, peliculas, favoritos, compras</text>
+
+  <!-- RELATIONSHIP LINES -->
+  <!-- usuarios -> favoritos -->
+  <path class="rel-line" d="M 350 215 L 490 215" />
+  <text x="364" y="205" class="cardinal">1</text>
+  <text x="466" y="205" class="cardinal">N</text>
+  <rect x="382" y="202" width="76" height="22" rx="4" class="rel-label-bg" />
+  <text x="420" y="217" text-anchor="middle" class="rel-label">marca</text>
+
+  <!-- peliculas -> favoritos -->
+  <path class="rel-line" d="M 830 215 L 980 215" />
+  <text x="842" y="205" class="cardinal">N</text>
+  <text x="958" y="205" class="cardinal">1</text>
+  <rect x="862" y="202" width="84" height="22" rx="4" class="rel-label-bg" />
+  <text x="904" y="217" text-anchor="middle" class="rel-label">en lista</text>
+
+  <!-- generos -> peliculas -->
+  <path class="rel-line" d="M 1165 575 L 1165 465" />
+  <text x="1175" y="562" class="cardinal">1</text>
+  <text x="1175" y="484" class="cardinal">N</text>
+  <rect x="1120" y="509" width="90" height="22" rx="4" class="rel-label-bg" />
+  <text x="1165" y="524" text-anchor="middle" class="rel-label">clasifica</text>
+
+  <!-- usuarios -> compras -->
+  <path class="rel-line" d="M 200 320 L 200 525 L 420 525" />
+  <text x="210" y="340" class="cardinal">1</text>
+  <text x="398" y="515" class="cardinal">N</text>
+  <rect x="268" y="513" width="84" height="22" rx="4" class="rel-label-bg" />
+  <text x="310" y="528" text-anchor="middle" class="rel-label">realiza</text>
+
+  <!-- peliculas -> compras (optional FK) -->
+  <path class="rel-line-dashed" d="M 1030 465 L 1030 525 L 800 525" />
+  <text x="1040" y="484" class="cardinal-green">1</text>
+  <text x="812" y="515" class="cardinal-green">0..N</text>
+  <rect x="858" y="513" width="112" height="22" rx="4" class="rel-label-bg" />
+  <text x="914" y="528" text-anchor="middle" class="rel-label">compra indiv.</text>
+
+  <!-- TABLE 1: usuarios (x=50, y=120, w=300, h=200) -->
+  <g transform="translate(50,120)">
+    <rect class="card" width="300" height="200" rx="10" />
+    <path d="M 0 10 Q 0 0 10 0 L 290 0 Q 300 0 300 10 L 300 38 L 0 38 Z" class="card-header" />
+    <text x="16" y="25" class="table-name">usuarios</text>
+
+    <text x="16" y="64" class="badge-pk">PK</text>
+    <text x="48" y="64" class="col-text">id</text>
+    <text x="284" y="64" text-anchor="end" class="col-type">SERIAL</text>
+    <line x1="12" y1="74" x2="288" y2="74" class="divider" />
+
+    <text x="48" y="94" class="col-text">nombre</text>
+    <text x="284" y="94" text-anchor="end" class="col-type">VARCHAR(100) NN</text>
+
+    <text x="48" y="122" class="col-text">correo</text>
+    <text x="284" y="122" text-anchor="end" class="col-type">VARCHAR(150) UQ, NN</text>
+
+    <text x="48" y="150" class="col-text">contrasena</text>
+    <text x="284" y="150" text-anchor="end" class="col-type">VARCHAR(64) NN</text>
+
+    <text x="48" y="178" class="col-text">creado_en</text>
+    <text x="284" y="178" text-anchor="end" class="col-type">TIMESTAMP</text>
+  </g>
+
+  <!-- TABLE 2: favoritos (x=490, y=135, w=340, h=155) -->
+  <g transform="translate(490,135)">
+    <rect class="card" width="340" height="155" rx="10" />
+    <path d="M 0 10 Q 0 0 10 0 L 330 0 Q 340 0 340 10 L 340 38 L 0 38 Z" class="card-header-pk" />
+    <text x="16" y="25" class="table-name">favoritos</text>
+
+    <text x="16" y="64" class="badge-pk">PK</text>
+    <text x="38" y="64" class="badge-fk">FK</text>
+    <text x="66" y="64" class="col-text">usuario_id</text>
+    <text x="324" y="64" text-anchor="end" class="col-type">INTEGER → usuarios.id</text>
+
+    <text x="16" y="94" class="badge-pk">PK</text>
+    <text x="38" y="94" class="badge-fk">FK</text>
+    <text x="66" y="94" class="col-text">pelicula_id</text>
+    <text x="324" y="94" text-anchor="end" class="col-type">INTEGER → peliculas.id</text>
+    <line x1="12" y1="106" x2="328" y2="106" class="divider" />
+
+    <text x="66" y="130" class="col-text">creado_en</text>
+    <text x="324" y="130" text-anchor="end" class="col-type">TIMESTAMP</text>
+  </g>
+
+  <!-- TABLE 3: peliculas (x=980, y=120, w=300, h=345) -->
+  <g transform="translate(980,120)">
+    <rect class="card" width="300" height="345" rx="10" />
+    <path d="M 0 10 Q 0 0 10 0 L 290 0 Q 300 0 300 10 L 300 38 L 0 38 Z" class="card-header" />
+    <text x="16" y="25" class="table-name">peliculas</text>
+
+    <text x="16" y="64" class="badge-pk">PK</text>
+    <text x="48" y="64" class="col-text">id</text>
+    <text x="284" y="64" text-anchor="end" class="col-type">SERIAL</text>
+    <line x1="12" y1="74" x2="288" y2="74" class="divider" />
+
+    <text x="48" y="96" class="col-text">titulo</text>
+    <text x="284" y="96" text-anchor="end" class="col-type">VARCHAR(150) NN</text>
+
+    <text x="48" y="128" class="col-text">tipo</text>
+    <text x="284" y="128" text-anchor="end" class="col-type">VARCHAR(20) CHK</text>
+
+    <text x="16" y="160" class="badge-fk">FK</text>
+    <text x="48" y="160" class="col-text">genero_id</text>
+    <text x="284" y="160" text-anchor="end" class="col-type">INT NN → generos.id</text>
+
+    <text x="48" y="192" class="col-text">anio</text>
+    <text x="284" y="192" text-anchor="end" class="col-type">INTEGER NN</text>
+
+    <text x="48" y="224" class="col-text">duracion</text>
+    <text x="284" y="224" text-anchor="end" class="col-type">VARCHAR(50) NN</text>
+
+    <text x="48" y="256" class="col-text">imagen</text>
+    <text x="284" y="256" text-anchor="end" class="col-type">VARCHAR(255) NN</text>
+
+    <text x="48" y="288" class="col-text">sinopsis</text>
+    <text x="284" y="288" text-anchor="end" class="col-type">TEXT NN</text>
+
+    <line x1="12" y1="306" x2="288" y2="306" class="divider" />
+    <text x="16" y="328" class="col-type">CHK: tipo IN ('Película', 'Serie')</text>
+  </g>
+
+  <!-- TABLE 4: generos (x=980, y=575, w=300, h=125) -->
+  <g transform="translate(980,575)">
+    <rect class="card" width="300" height="125" rx="10" />
+    <path d="M 0 10 Q 0 0 10 0 L 290 0 Q 300 0 300 10 L 300 38 L 0 38 Z" class="card-header" />
+    <text x="16" y="25" class="table-name">generos</text>
+
+    <text x="16" y="64" class="badge-pk">PK</text>
+    <text x="48" y="64" class="col-text">id</text>
+    <text x="284" y="64" text-anchor="end" class="col-type">SERIAL</text>
+    <line x1="12" y1="74" x2="288" y2="74" class="divider" />
+
+    <text x="48" y="98" class="col-text">nombre</text>
+    <text x="284" y="98" text-anchor="end" class="col-type">VARCHAR(50) UQ, NN</text>
+  </g>
+
+  <!-- TABLE 5: compras (x=420, y=410, w=380, h=290) -->
+  <g transform="translate(420,410)">
+    <rect class="card" width="380" height="290" rx="10" />
+    <path d="M 0 10 Q 0 0 10 0 L 370 0 Q 380 0 380 10 L 380 38 L 0 38 Z" class="card-header" />
+    <text x="16" y="25" class="table-name">compras</text>
+
+    <text x="16" y="64" class="badge-pk">PK</text>
+    <text x="48" y="64" class="col-text">id</text>
+    <text x="364" y="64" text-anchor="end" class="col-type">SERIAL</text>
+    <line x1="12" y1="74" x2="368" y2="74" class="divider" />
+
+    <text x="16" y="96" class="badge-fk">FK</text>
+    <text x="48" y="96" class="col-text">usuario_id</text>
+    <text x="364" y="96" text-anchor="end" class="col-type">INT NN → usuarios.id</text>
+
+    <text x="16" y="126" class="badge-fk">FK</text>
+    <text x="48" y="126" class="col-text">pelicula_id</text>
+    <text x="364" y="126" text-anchor="end" class="col-type">INT NULL → peliculas.id</text>
+
+    <text x="48" y="156" class="col-text">tipo_compra</text>
+    <text x="364" y="156" text-anchor="end" class="col-type">VARCHAR(20) NN, CHK</text>
+
+    <text x="48" y="186" class="col-text">monto</text>
+    <text x="364" y="186" text-anchor="end" class="col-type">NUMERIC(10,2) NN</text>
+
+    <text x="48" y="216" class="col-text">fecha_compra</text>
+    <text x="364" y="216" text-anchor="end" class="col-type">TIMESTAMP</text>
+
+    <text x="48" y="246" class="col-text">fecha_expiracion</text>
+    <text x="364" y="246" text-anchor="end" class="col-type">TIMESTAMP NULL</text>
+
+    <line x1="12" y1="262" x2="368" y2="262" class="divider" />
+    <text x="16" y="280" class="col-type">CHK: tipo_compra IN ('individual', 'mensual', 'anual')</text>
+  </g>
+
+  <!-- Legend -->
+  <g transform="translate(50,600)">
+    <rect class="legend-box" width="340" height="120" rx="8" />
+    <text x="16" y="24" class="table-name" font-size="14">Convenciones</text>
+    <text x="16" y="48" class="badge-pk">PK</text>
+    <text x="42" y="48" class="col-type">Llave primaria  |  NN: NOT NULL  |  UQ: UNIQUE</text>
+    <text x="16" y="72" class="badge-fk">FK</text>
+    <text x="42" y="72" class="col-type">Llave foránea  |  CHK: Restricción CHECK</text>
+    <line x1="16" y1="94" x2="48" y2="94" class="rel-line" />
+    <text x="56" y="98" class="col-type">Relación 1:N</text>
+    <line x1="160" y1="94" x2="192" y2="94" class="rel-line-dashed" />
+    <text x="200" y="98" class="col-type">FK opcional (0..N)</text>
+  </g>
+</svg>
